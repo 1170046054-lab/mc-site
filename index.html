@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方块世界 · 官网风格静态页</title>
+<meta name="description" content="参照《我的世界》官网版式制作的单页静态演示，纯 HTML + CSS + 原生 JS，无外部依赖。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%238a5a37'/%3E%3Crect width='16' height='7' fill='%235c9b3c'/%3E%3Crect x='2' y='2' width='4' height='3' fill='%237ec05a'/%3E%3Crect x='9' y='4' width='4' height='3' fill='%23407a29'/%3E%3Crect x='3' y='10' width='4' height='3' fill='%236f4527'/%3E%3Crect x='10' y='9' width='3' height='4' fill='%239c6a41'/%3E%3C/svg%3E">
+<style>
+/* ===== 设计令牌 ===== */
+:root{
+  --ink:#0d131b;
+  --ink-2:#121a24;
+  --panel:#161f2a;
+  --panel-2:#1b2531;
+  --line:rgba(255,255,255,.10);
+  --line-strong:rgba(255,255,255,.22);
+  --stone:#8d939b;
+  --grass:#5c9b3c;
+  --grass-bright:#9ad35f;
+  --ember:#efa347;
+  --cloud:#eef2f4;
+  --muted:#a3afba;
+  --shadow:6px 6px 0 rgba(0,0,0,.32);
+  --maxw:1200px;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+}
+
+body{
+  font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  font-size:16px;
+  line-height:1.75;
+  color:var(--cloud);
+  background-color:var(--ink);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.028) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.028) 0 1px, transparent 1px 28px);
+  -webkit-font-smoothing:antialiased;
+}
+
+img{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+ul,ol{list-style:none}
+:focus-visible{outline:3px solid var(--grass-bright);outline-offset:3px}
+
+.wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 18px}
+section[id]{scroll-margin-top:86px}
+
+/* ===== 顶栏 ===== */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:60;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 16px;
+  background:rgba(13,19,27,.92);
+  border-bottom:2px solid transparent;
+  transition:border-color .25s ease,background-color .25s ease;
+}
+.topbar.is-scrolled{border-bottom-color:var(--line-strong);background:rgba(11,17,24,.97)}
+
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.02em;text-decoration:none}
+.brand-mark{
+  width:26px;height:26px;flex:0 0 auto;
+  background:var(--grass);
+  box-shadow:inset 0 -9px 0 #8a5a37, 3px 3px 0 rgba(0,0,0,.45);
+}
+
+.nav-desktop{display:none;align-items:center;gap:26px;font-size:15px}
+.nav-desktop a{
+  position:relative;text-decoration:none;color:var(--muted);padding:6px 0;
+  transition:color .2s ease
+}
+.nav-desktop a:hover{color:var(--cloud)}
+.nav-desktop a::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:var(--grass-bright);transform:scaleX(0);transform-origin:left;
+  transition:transform .22s ease
+}
+.nav-desktop a:hover::after{transform:scaleX(1)}
+
+.top-login{
+  display:none;align-items:center;
+  min-height:40px;padding:0 4px;
+  font-size:15px;font-weight:700;color:var(--cloud);
+  border-bottom:2px solid transparent;
+  transition:border-color .18s ease,color .18s ease;
+}
+.top-login:hover{border-bottom-color:var(--grass-bright)}
+
+.top-cta{
+  display:none;
+  padding:9px 18px;font-size:15px;font-weight:700;
+  background:var(--grass);border:2px solid #3f7028;box-shadow:4px 4px 0 rgba(0,0,0,.4);
+  transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;
+}
+.top-cta:hover{background:#69ad46;transform:translate(-1px,-1px);box-shadow:5px 5px 0 rgba(0,0,0,.45)}
+.top-cta:active{transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(0,0,0,.4)}
+
+.menu-btn{
+  position:relative;width:44px;height:44px;
+  border:2px solid var(--line-strong);
+}
+.menu-btn span{
+  position:absolute;left:50%;top:50%;
+  width:20px;height:3px;background:var(--cloud);
+  transition:transform .2s ease,opacity .2s ease;
+}
+.menu-btn span:nth-child(1){transform:translate(-50%,-50%) translateY(-7px)}
+.menu-btn span:nth-child(2){transform:translate(-50%,-50%)}
+.menu-btn span:nth-child(3){transform:translate(-50%,-50%) translateY(7px)}
+.menu-btn[aria-expanded="true"] span:nth-child(1){transform:translate(-50%,-50%) rotate(45deg)}
+.menu-btn[aria-expanded="true"] span:nth-child(2){opacity:0}
+.menu-btn[aria-expanded="true"] span:nth-child(3){transform:translate(-50%,-50%) rotate(-45deg)}
+
+.nav-mobile{
+  position:fixed;top:64px;left:0;right:0;z-index:55;
+  display:none;flex-direction:column;
+  background:#0f1620;border-bottom:2px solid var(--line-strong);
+  padding:8px 16px 18px;
+}
+.nav-mobile.is-open{display:flex}
+.nav-mobile a{
+  text-decoration:none;font-size:16px;padding:13px 4px;color:var(--cloud);
+  border-bottom:1px solid var(--line)
+}
+.nav-mobile .m-cta{
+  margin-top:14px;text-align:center;padding:12px;font-weight:700;
+  background:var(--grass);border:2px solid #3f7028;
+}
+.nav-mobile .m-login{
+  margin-top:10px;padding:12px;font-weight:700;font-size:16px;
+  border:2px solid var(--line-strong);
+}
+
+/* ===== 首屏 ===== */
+.hero{
+  position:relative;
+  min-height:620px;
+  display:flex;align-items:flex-end;
+  padding:112px 0 84px;
+  overflow:hidden;
+  background:#0a1017;
+}
+.hero-img{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center 42%;
+}
+.hero-veil{
+  position:absolute;inset:0;
+  background:
+    linear-gradient(180deg, rgba(8,13,19,.62) 0%, rgba(8,13,19,.34) 38%, rgba(13,19,27,.85) 82%, var(--ink) 100%),
+    linear-gradient(90deg, rgba(8,13,19,.85) 0%, rgba(8,13,19,.18) 62%, rgba(8,13,19,.5) 100%);
+}
+.hero-inner{position:relative;z-index:2;width:100%;max-width:var(--maxw);margin:0 auto;padding:0 18px}
+
+.hero-tag{
+  display:inline-block;font-size:14px;letter-spacing:.06em;font-weight:700;
+  color:var(--grass-bright);
+  border-left:4px solid var(--grass-bright);
+  padding:2px 0 2px 10px;
+  margin-bottom:18px;
+}
+.hero h1{
+  font-size:clamp(38px,9vw,86px);
+  line-height:1.06;
+  font-weight:900;
+  letter-spacing:.02em;
+  text-shadow:0 5px 0 rgba(0,0,0,.42), 0 0 46px rgba(0,0,0,.55);
+  margin-bottom:18px;
+}
+.hero p.lead{
+  max-width:34ch;
+  font-size:clamp(15px,3.6vw,19px);
+  color:#dfe7ea;
+  text-shadow:0 2px 10px rgba(0,0,0,.75);
+  margin-bottom:28px;
+}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:52px;padding:0 30px;
+  font-size:17px;font-weight:700;text-decoration:none;
+  border:3px solid transparent;
+  box-shadow:var(--shadow);
+  transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease,border-color .15s ease;
+}
+.btn-primary{background:var(--grass);border-color:#3f7028}
+.btn-primary:hover{background:#69ad46;transform:translate(-2px,-2px);box-shadow:8px 8px 0 rgba(0,0,0,.35)}
+.btn-ghost{background:rgba(13,19,27,.72);border-color:var(--line-strong)}
+.btn-ghost:hover{border-color:var(--grass-bright);transform:translate(-2px,-2px);box-shadow:8px 8px 0 rgba(0,0,0,.35)}
+.btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 rgba(0,0,0,.4)}
+
+@media (prefers-reduced-motion: no-preference){
+  .hero-inner > *{animation:rise .62s cubic-bezier(.22,.7,.2,1) both}
+  .hero-inner > *:nth-child(2){animation-delay:.06s}
+  .hero-inner > *:nth-child(3){animation-delay:.13s}
+  .hero-inner > *:nth-child(4){animation-delay:.19s}
+}
+@keyframes rise{
+  from{opacity:0;transform:translateY(20px)}
+  to{opacity:1;transform:none}
+}
+
+/* ===== 下载条 ===== */
+.dl-bar{
+  position:relative;z-index:3;
+  background:var(--ink-2);
+  border-bottom:2px solid var(--line);
+  padding:26px 0 30px;
+}
+.dl-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.dl-head h2{font-size:19px;font-weight:800;letter-spacing:.02em}
+.dl-head span{font-size:14px;color:var(--muted)}
+
+.dl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.dl-item{
+  display:flex;align-items:center;gap:10px;
+  padding:13px 14px;text-align:left;
+  background:var(--panel);
+  border:2px solid var(--line);
+  transition:border-color .18s ease,background-color .18s ease,transform .18s ease;
+}
+.dl-item:hover{border-color:var(--grass-bright);background:var(--panel-2);transform:translateY(-2px)}
+.dl-item svg{width:22px;height:22px;flex:0 0 auto;color:var(--grass-bright)}
+.dl-item > span{min-width:0}
+.dl-item b{display:block;font-size:15px;font-weight:700;line-height:1.35}
+.dl-item small{display:block;font-size:13px;color:var(--muted);line-height:1.4}
+
+/* ===== 通用区块 ===== */
+.section{padding:60px 0}
+.section-head{margin-bottom:30px}
+.section-head h2{
+  font-size:clamp(26px,5.4vw,36px);font-weight:900;line-height:1.25;letter-spacing:.02em;
+  margin-bottom:10px;
+}
+.section-head p{max-width:46ch;color:var(--muted);font-size:15px}
+
+/* ===== 玩法卡片 ===== */
+.cards{display:grid;grid-template-columns:1fr;gap:16px}
+.card{
+  display:flex;flex-direction:column;
+  background:var(--panel);
+  border:2px solid var(--line);
+  text-align:left;
+  transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+.card:hover{border-color:var(--line-strong);transform:translateY(-3px);box-shadow:var(--shadow)}
+.card-media{
+  position:relative;aspect-ratio:3/2;overflow:hidden;background:#0b1118;
+  border-bottom:2px solid var(--line);
+}
+.card-media img{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.card:hover .card-media img{transform:scale(1.04)}
+.card-body{padding:18px 18px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card-body h3{font-size:19px;font-weight:800;line-height:1.35}
+.card-body p{font-size:15px;color:var(--muted)}
+.card-more{
+  margin-top:auto;padding-top:12px;
+  font-size:14px;font-weight:700;color:var(--grass-bright);
+  display:inline-flex;align-items:center;gap:8px;
+}
+.card-more::before{content:"";width:10px;height:10px;background:var(--grass-bright)}
+.card:focus-visible{outline:3px solid var(--grass-bright);outline-offset:3px}
+
+/* ===== 三步开玩 ===== */
+.steps-wrap{background:var(--ink-2);border-top:2px solid var(--line);border-bottom:2px solid var(--line)}
+.steps{display:grid;grid-template-columns:1fr;gap:14px}
+.step{
+  padding:22px 20px 24px;
+  background:var(--panel);border:2px solid var(--line);
+  position:relative;
+}
+.step-no{
+  display:block;font-size:30px;font-weight:900;line-height:1;
+  color:transparent;-webkit-text-stroke:2px var(--grass-bright);
+  margin-bottom:12px;
+}
+.step h3{font-size:17px;font-weight:800;margin-bottom:6px}
+.step p{font-size:15px;color:var(--muted)}
+
+/* ===== 特性小格 ===== */
+.traits{display:grid;grid-template-columns:1fr;gap:12px;margin-top:26px}
+.trait{display:flex;gap:12px;padding:16px;background:rgba(255,255,255,.035);border:2px solid var(--line)}
+.trait > div{min-width:0}
+.trait svg{width:26px;height:26px;flex:0 0 auto;color:var(--ember);margin-top:2px}
+.trait b{display:block;font-size:15px;font-weight:800;margin-bottom:2px}
+.trait span{font-size:14px;color:var(--muted);line-height:1.6}
+
+/* ===== 资讯 ===== */
+.notice-note{font-size:14px;color:var(--ember);margin-bottom:14px}
+.notice-list{border-top:2px solid var(--line)}
+.notice{
+  display:flex;align-items:center;gap:12px;width:100%;
+  padding:16px 4px;text-align:left;
+  border-bottom:1px solid var(--line);
+  transition:background-color .18s ease,padding-left .18s ease;
+}
+.notice:hover{background:rgba(255,255,255,.04);padding-left:10px}
+.notice-tag{
+  flex:0 0 auto;font-size:12px;font-weight:700;letter-spacing:.05em;
+  padding:2px 8px;color:var(--ink);background:var(--stone);
+}
+.notice-tag--alt{background:var(--ember)}
+.notice-title{font-size:16px;font-weight:700;flex:1;min-width:0}
+.notice-meta{font-size:13px;color:var(--muted);flex:0 0 auto}
+
+/* ===== 关爱提示 ===== */
+.care{
+  margin:0 auto;
+  background:var(--panel);
+  border:2px solid var(--line);
+  border-left:8px solid var(--grass);
+  padding:24px 22px 26px;
+}
+.care h2{font-size:22px;font-weight:900;margin-bottom:10px}
+.care p{font-size:15px;color:var(--muted);max-width:60ch}
+.care a{
+  display:inline-block;margin-top:14px;font-size:15px;font-weight:700;color:var(--grass-bright);
+  text-decoration:none;border-bottom:2px solid rgba(154,211,95,.5);padding-bottom:2px;
+}
+.care a:hover{border-bottom-color:var(--grass-bright)}
+
+/* ===== 页脚 ===== */
+.site-foot{
+  background:#0a1017;border-top:2px solid var(--line);
+  padding:38px 0 44px;
+}
+.foot-top{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:flex-start}
+.foot-brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800}
+.foot-brand .brand-mark{width:24px;height:24px}
+.foot-links{display:flex;flex-wrap:wrap;gap:18px;font-size:14px}
+.foot-links a{color:var(--muted);text-decoration:none}
+.foot-links a:hover{color:var(--cloud)}
+.foot-note{
+  margin-top:26px;padding-top:20px;border-top:1px solid var(--line);
+  font-size:13px;line-height:1.85;color:#8b97a3;max-width:74ch;
+}
+
+/* ===== 提示条 ===== */
+.toast{
+  position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);
+  z-index:90;max-width:88vw;
+  padding:12px 20px;font-size:15px;
+  background:#0b1118;border:2px solid var(--grass-bright);
+  box-shadow:5px 5px 0 rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;
+  transition:opacity .2s ease,transform .2s ease;
+}
+.toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+/* ===== 首屏轮播 ===== */
+.hero-slides{position:absolute;inset:0;z-index:0}
+.hero-slides .hero-img{opacity:0;transition:opacity .9s ease}
+.hero-slides .hero-img.is-active{opacity:1}
+
+.hero-nav{
+  position:absolute;left:0;right:0;bottom:10px;z-index:4;
+  display:flex;align-items:center;justify-content:center;gap:0;
+}
+.hero-dot{
+  width:44px;height:44px;display:grid;place-items:center;
+  border:2px solid transparent;transition:border-color .2s ease;
+}
+.hero-dot:hover{border-color:var(--line-strong)}
+.hero-dot i{
+  display:block;width:10px;height:10px;
+  background:rgba(238,242,244,.30);
+  box-shadow:0 0 0 1px rgba(255,255,255,.45);
+  transition:background-color .2s ease,transform .2s ease;
+}
+.hero-dot[aria-current="true"] i{background:var(--grass-bright);transform:scale(1.35)}
+
+.hero-arrow{
+  position:absolute;bottom:9px;z-index:4;
+  width:44px;height:44px;display:none;place-items:center;
+  background:rgba(9,14,20,.62);border:2px solid var(--line-strong);color:var(--cloud);
+  transition:border-color .18s ease,background-color .18s ease;
+}
+.hero-arrow:hover{border-color:var(--grass-bright);background:rgba(9,14,20,.86)}
+.hero-arrow.prev{left:calc(50% - 110px)}
+.hero-arrow.next{right:calc(50% - 110px)}
+.hero-arrow svg{width:20px;height:20px}
+
+/* ===== 模态框：登录 / 注册 / 详情 ===== */
+[hidden]{display:none !important}
+.modal-card h2{font-size:22px;font-weight:900;line-height:1.3;margin-bottom:4px}
+.modal{
+  position:fixed;inset:0;z-index:120;
+  display:grid;place-items:center;padding:20px;
+  background:rgba(6,10,14,.78);
+}
+.modal[hidden]{display:none}
+.modal-card{
+  position:relative;width:100%;max-width:420px;max-height:88vh;overflow:auto;
+  background:var(--panel);
+  border:2px solid var(--line-strong);
+  box-shadow:8px 8px 0 rgba(0,0,0,.45);
+  padding:26px 22px 24px;
+}
+.modal-close{
+  position:absolute;top:8px;right:8px;
+  width:40px;height:40px;display:grid;place-items:center;
+  color:var(--muted);border:2px solid transparent;
+  transition:color .18s ease,border-color .18s ease;
+}
+.modal-close:hover{color:var(--cloud);border-color:var(--line-strong)}
+.modal-close svg{width:18px;height:18px}
+
+.auth-tabs{display:flex;margin:4px 0 20px;border-bottom:2px solid var(--line)}
+.auth-tab{
+  flex:1;min-height:46px;font-size:16px;font-weight:700;color:var(--muted);
+  border-bottom:3px solid transparent;margin-bottom:-2px;
+  transition:color .18s ease,border-color .18s ease;
+}
+.auth-tab:hover{color:var(--cloud)}
+.auth-tab[aria-selected="true"]{color:var(--cloud);border-bottom-color:var(--grass-bright)}
+
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.field label{font-size:14px;font-weight:700}
+.field input{
+  min-height:46px;padding:0 12px;font-size:16px;
+  color:var(--cloud);background:var(--ink-2);
+  border:2px solid var(--line-strong);
+  transition:border-color .18s ease;
+}
+.field input::placeholder{color:#6d7a86}
+.field input:focus{outline:none;border-color:var(--grass-bright)}
+.field.has-error input{border-color:#d9694a}
+.err{font-size:13px;line-height:1.5;color:#ff9b7a;min-height:20px}
+
+.auth-submit{width:100%;margin-top:4px}
+.auth-note{font-size:13px;color:var(--muted);margin-top:14px;line-height:1.7}
+
+#detailModal .modal-card{max-width:560px}
+.detail-head{padding:0 40px 14px 0;border-bottom:2px solid var(--line);margin-bottom:16px}
+.detail-tag{font-size:12px;font-weight:700;letter-spacing:.05em;padding:2px 8px;color:var(--ink);background:var(--stone)}
+.detail-head h3{font-size:20px;font-weight:800;line-height:1.45;margin-top:10px}
+.detail-meta{font-size:13px;color:var(--muted);margin-top:6px}
+.detail-body p{font-size:15px;line-height:1.85;color:#c9d2da;margin-bottom:12px}
+.detail-body p:last-child{margin-bottom:0}
+
+/* ===== 断点 ===== */
+@media (min-width:500px){
+  .traits{grid-template-columns:repeat(2,1fr)}
+}
+@media (min-width:768px){
+  .hero{min-height:660px;padding:140px 0 96px}
+  .dl-grid{grid-template-columns:repeat(3,1fr)}
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:repeat(3,1fr);gap:18px}
+  .section{padding:76px 0}
+}
+@media (min-width:900px){
+  .nav-desktop{display:flex}
+  .top-login{display:inline-flex}
+  .top-cta{display:inline-flex}
+  .menu-btn{display:none}
+  .nav-mobile{display:none !important}
+  .hero-arrow{display:grid}
+  .hero p.lead{max-width:40ch}
+}
+@media (min-width:1100px){
+  .cards{grid-template-columns:repeat(4,1fr)}
+  .traits{grid-template-columns:repeat(4,1fr)}
+  .care{padding:30px 28px 32px}
+}
+@media (min-width:1280px){
+  .wrap,.hero-inner{padding:0 24px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 顶栏 ===== -->
+<header class="topbar" id="topbar">
+  <a class="brand" href="#top">
+    <i class="brand-mark" aria-hidden="true"></i>
+    方块世界
+  </a>
+
+  <nav class="nav-desktop" aria-label="主导航">
+    <a href="#features">玩法与内容</a>
+    <a href="#start">怎么开始</a>
+    <a href="#news">资讯公告</a>
+    <a href="#care">家长关爱</a>
+  </nav>
+
+  <button class="top-login" type="button" data-auth="login">登录 / 注册</button>
+
+  <button class="top-cta" type="button" data-demo="立即下载：演示页面，未接入真实安装包">立即下载</button>
+
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navMobile" aria-label="打开菜单">
+    <span></span><span></span><span></span>
+  </button>
+</header>
+
+<div class="nav-mobile" id="navMobile">
+  <a href="#features">玩法与内容</a>
+  <a href="#start">怎么开始</a>
+  <a href="#news">资讯公告</a>
+  <a href="#care">家长关爱</a>
+  <button class="m-login" type="button" data-auth="login">登录 / 注册</button>
+  <button class="m-cta" type="button" data-demo="立即下载：演示页面，未接入真实安装包">立即下载</button>
+</div>
+
+<!-- ===== 首屏 ===== -->
+<main>
+<section class="hero" id="top">
+  <div class="hero-slides" role="group" aria-roledescription="轮播图" aria-label="方块世界场景展示">
+    <img class="hero-img is-active" src="assets/hero-castle.jpg" alt="黄昏中的方块城堡与城墙" fetchpriority="high">
+    <img class="hero-img" src="assets/cherry.jpg" alt="樱花方块群系与山间瀑布">
+    <img class="hero-img" src="assets/night.jpg" alt="夜晚方块村庄的木屋与篝火">
+  </div>
+  <div class="hero-veil" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <span class="hero-tag">沙盒建造 · 跨平台联机</span>
+    <h1>创造，探索，生存</h1>
+    <p class="lead">从一间土屋到一座城堡，都由你亲手搭起；与不同设备上的朋友同游，把平常日子过成冒险。</p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" type="button" data-demo="立即下载：演示页面，未接入真实安装包">立即下载</button>
+      <a class="btn btn-ghost" href="#features">看看能玩什么</a>
+    </div>
+  </div>
+
+  <button class="hero-arrow prev" type="button" aria-label="上一张场景">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <button class="hero-arrow next" type="button" aria-label="下一张场景">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+
+  <div class="hero-nav">
+    <button class="hero-dot" type="button" aria-current="true" aria-label="第 1 张：黄昏城堡"><i></i></button>
+    <button class="hero-dot" type="button" aria-current="false" aria-label="第 2 张：樱花群系"><i></i></button>
+    <button class="hero-dot" type="button" aria-current="false" aria-label="第 3 张：夜晚村庄"><i></i></button>
+  </div>
+</section>
+
+<!-- ===== 下载条 ===== -->
+<section class="dl-bar" aria-label="下载平台">
+  <div class="wrap">
+    <div class="dl-head">
+      <h2>选择你的平台</h2>
+      <span>电脑版与移动版数据互通，可跨平台同服游玩</span>
+    </div>
+
+    <div class="dl-grid">
+      <button class="dl-item" type="button" data-demo="电脑版下载：演示页面未接入安装包">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="13"/><path d="M6 20h12"/></svg>
+        <span><b>电脑版</b><small>Windows 客户端</small></span>
+      </button>
+
+      <button class="dl-item" type="button" data-demo="安卓版下载：演示页面未接入安装包">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20"/><path d="M10 19h4"/></svg>
+        <span><b>安卓版</b><small>手机与平板</small></span>
+      </button>
+
+      <button class="dl-item" type="button" data-demo="App Store 下载：演示页面未接入商店页">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v14"/><path d="M6 11l6 6 6-6"/><path d="M4 20h16"/></svg>
+        <span><b>App Store</b><small>iOS 设备</small></span>
+      </button>
+
+      <button class="dl-item" type="button" data-demo="网易云游戏：演示页面未接入云游戏入口">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17a4 4 0 0 1 0-8 5 5 0 0 1 9.5-1.5A4 4 0 0 1 17 17"/><path d="M9 20h7"/></svg>
+        <span><b>网易云游戏</b><small>无需下载即点即玩</small></span>
+      </button>
+
+      <button class="dl-item" type="button" data-demo="UU 远程：演示页面未接入下载入口">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="12"/><path d="M8 21h8"/><path d="M12 11l3-2.5v5z"/></svg>
+        <span><b>网易 UU 远程</b><small>手机远程电脑玩</small></span>
+      </button>
+
+      <button class="dl-item" type="button" data-demo="MuMu 模拟器：演示页面未接入下载入口">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M7 10h2"/><path d="M15 10h2"/><path d="M9 15h6"/></svg>
+        <span><b>MuMu 模拟器</b><small>电脑上运行移动版</small></span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 玩法与内容 ===== -->
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>玩法与内容</h2>
+      <p>超过方块的自由度：地图、光影、服务器与大型玩法，都由社区与开发者持续补充。</p>
+    </div>
+
+    <div class="cards">
+      <article class="card">
+        <div class="card-media"><img src="assets/cherry.jpg" alt="樱花方块群系与山间瀑布" loading="lazy"></div>
+        <div class="card-body">
+          <h3>模组中心</h3>
+          <p>地图、模组、皮肤、光影与材质集中在一处，按喜欢的风格自由组合你的世界。</p>
+          <button class="card-more" type="button" data-demo="模组中心：演示页面未接入资源列表">查看内容</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-media"><img src="assets/lakeside.jpg" alt="草原湖畔的木屋与方块羊群" loading="lazy"></div>
+        <div class="card-body">
+          <h3>我的山头</h3>
+          <p>专属服务器，最多容得下四十位好友同服生活；你不在线时，成员照样可以进来接着玩。</p>
+          <button class="card-more" type="button" data-demo="我的山头：演示页面未接入服务器创建流程">了解服务器</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-media"><img src="assets/mine.jpg" alt="地下矿洞中的木栈道与灯笼" loading="lazy"></div>
+        <div class="card-body">
+          <h3>网络与联机玩法</h3>
+          <p>生存、对抗、跑酷、解谜，开发者制作的大型玩法持续上线；也能用热点或 WiFi 直接局域联机。</p>
+          <button class="card-more" type="button" data-demo="联机玩法：演示页面未接入玩法大厅">浏览玩法</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-media"><img src="assets/night.jpg" alt="夜晚方块村庄的木屋与篝火" loading="lazy"></div>
+        <div class="card-body">
+          <h3>光影与画面</h3>
+          <p>开启光线追踪后，灯光、水感与阴影更接近真实，傍晚的村庄也能拍成一张壁纸。</p>
+          <button class="card-more" type="button" data-demo="光影设置：演示页面未接入画面配置">了解光影</button>
+        </div>
+      </article>
+    </div>
+
+    <div class="traits">
+      <div class="trait">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><path d="M6.5 10v4h11v4"/></svg>
+        <div><b>跨平台兼容</b><span>电脑与移动设备之间无缝联机，存档与好友关系互通。</span></div>
+      </div>
+      <div class="trait">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
+        <div><b>光线追踪</b><span>基于物理渲染的灯光与反射，需要显卡支持相应特性。</span></div>
+      </div>
+      <div class="trait">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/></svg>
+        <div><b>家长关爱平台</b><span>面向未成年人健康游戏的护航工具，帮助家长管理游玩时长与消费。</span></div>
+      </div>
+      <div class="trait">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M8 12.5l3 3 5-5.5"/></svg>
+        <div><b>方块守护模式</b><span>默认启用守护材质，弱化对抗内容与陌生人社交，关闭个性化推荐与定位。</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 怎么开始 ===== -->
+<section class="section steps-wrap" id="start">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>三步进入世界</h2>
+      <p>第一次打开会有点陌生，按顺序做完这三件事，就能自己动手盖第一间屋子。</p>
+    </div>
+
+    <ol class="steps">
+      <li class="step">
+        <span class="step-no">01</span>
+        <h3>装好客户端</h3>
+        <p>按设备选电脑版或移动版，跟着安装向导走完；首次启动建议先看一遍画面设置。</p>
+      </li>
+      <li class="step">
+        <span class="step-no">02</span>
+        <h3>登录并建角色</h3>
+        <p>用网易账号登录，选一个皮肤、起一个名字，之后好友会通过这个名字找到你。</p>
+      </li>
+      <li class="step">
+        <span class="step-no">03</span>
+        <h3>挑一个世界</h3>
+        <p>先在生存模式里砍树、盖房、点灯，撑过第一个夜晚，再考虑模组和联机大厅。</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===== 资讯 ===== -->
+<section class="section" id="news">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>资讯与公告</h2>
+      <p>官网这一栏会放版本更新、活动与创作者征集。下面的条目是占位示例，仅用来还原版式。</p>
+    </div>
+
+    <p class="notice-note">示例内容 · 非真实公告，点击任意条目可打开详情面板</p>
+    <ul class="notice-list">
+      <li>
+        <button class="notice" type="button" data-detail="0">
+          <span class="notice-tag">示例</span>
+          <span class="notice-title">版本更新说明与已知问题</span>
+          <time class="notice-meta" datetime="2026-11-28">11/28</time>
+        </button>
+      </li>
+      <li>
+        <button class="notice" type="button" data-detail="1">
+          <span class="notice-tag notice-tag--alt">公告</span>
+          <span class="notice-title">创作者内容征集活动</span>
+          <time class="notice-meta" datetime="2026-11-15">11/15</time>
+        </button>
+      </li>
+      <li>
+        <button class="notice" type="button" data-detail="2">
+          <span class="notice-tag">示例</span>
+          <span class="notice-title">账号安全与游戏时长提示</span>
+          <time class="notice-meta" datetime="2026-10-30">10/30</time>
+        </button>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== 家长关爱 ===== -->
+<section class="section" id="care">
+  <div class="wrap">
+    <div class="care">
+      <h2>未成年保护与家长关爱</h2>
+      <p>未成年人账号默认纳入时长与消费管理，家长可以通过关爱平台查看与管理孩子的游玩情况。页面上的说明仅供参考，具体规则以官方公布为准。</p>
+      <a href="https://mc.163.com/" target="_blank" rel="noopener noreferrer">前往官方站点查看详细规则</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ===== 页脚 ===== -->
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <i class="brand-mark" aria-hidden="true"></i>
+        方块世界 · 静态演示
+      </div>
+      <nav class="foot-links" aria-label="页脚导航">
+        <a href="#features">玩法与内容</a>
+        <a href="#start">怎么开始</a>
+        <a href="#news">资讯公告</a>
+        <a href="https://mc.163.com/" target="_blank" rel="noopener noreferrer">官方网站 mc.163.com</a>
+      </nav>
+    </div>
+    <p class="foot-note">
+      本页面是参照 mc.163.com 版式结构制作的前端练习作品，代码、配色与版式均为独立实现，并非官方网站，与网易及 Mojang 无关。页面文案为示例内容，图片为 AI 生成的方块风格示意图，仅用于展示排版效果；真实下载、账号与资讯请以官网为准。
+    </p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ===== 登录 / 注册 模态框 ===== -->
+<div class="modal" id="authModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button class="modal-close" type="button" data-close aria-label="关闭对话框">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <h2 id="authTitle">账号</h2>
+
+    <div class="auth-tabs" role="tablist" aria-label="登录或注册">
+      <button class="auth-tab" id="tabLogin" type="button" role="tab" aria-selected="true" aria-controls="paneLogin">登录</button>
+      <button class="auth-tab" id="tabReg" type="button" role="tab" aria-selected="false" aria-controls="paneReg">注册</button>
+    </div>
+
+    <form id="paneLogin" role="tabpanel" aria-labelledby="tabLogin" novalidate>
+      <div class="field">
+        <label for="loginUser">账号 / 邮箱</label>
+        <input id="loginUser" name="user" type="text" autocomplete="username" placeholder="请输入账号或邮箱">
+        <span class="err" id="loginUserErr"></span>
+      </div>
+      <div class="field">
+        <label for="loginPass">密码</label>
+        <input id="loginPass" name="pass" type="password" autocomplete="current-password" placeholder="至少 6 位">
+        <span class="err" id="loginPassErr"></span>
+      </div>
+      <button class="btn btn-primary auth-submit" type="submit">登录</button>
+      <p class="auth-note">演示表单：不连接后端，提交后只在页面内给出提示，不会发送任何数据。</p>
+    </form>
+
+    <form id="paneReg" role="tabpanel" aria-labelledby="tabReg" novalidate hidden>
+      <div class="field">
+        <label for="regUser">账号 / 邮箱</label>
+        <input id="regUser" name="user" type="text" autocomplete="username" placeholder="请输入账号或邮箱">
+        <span class="err" id="regUserErr"></span>
+      </div>
+      <div class="field">
+        <label for="regPass">设置密码</label>
+        <input id="regPass" name="pass" type="password" autocomplete="new-password" placeholder="6–16 位，不含空格">
+        <span class="err" id="regPassErr"></span>
+      </div>
+      <div class="field">
+        <label for="regPass2">确认密码</label>
+        <input id="regPass2" name="pass2" type="password" autocomplete="new-password" placeholder="再次输入密码">
+        <span class="err" id="regPass2Err"></span>
+      </div>
+      <button class="btn btn-primary auth-submit" type="submit">注册</button>
+      <p class="auth-note">演示表单：仅做前端格式校验，不写入任何存储。</p>
+    </form>
+  </div>
+</div>
+
+<!-- ===== 资讯详情 模态框 ===== -->
+<div class="modal" id="detailModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <button class="modal-close" type="button" data-close aria-label="关闭对话框">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="detail-head">
+      <span class="detail-tag" id="detailTag">示例</span>
+      <h3 id="detailTitle">标题</h3>
+      <p class="detail-meta" id="detailMeta">日期</p>
+    </div>
+    <div class="detail-body" id="detailBody"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* 顶栏滚动状态 */
+  var bar = document.getElementById('topbar');
+  function onScroll(){
+    if (window.scrollY > 40) { bar.classList.add('is-scrolled'); }
+    else { bar.classList.remove('is-scrolled'); }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* 移动端菜单 */
+  var btn = document.getElementById('menuBtn');
+  var panel = document.getElementById('navMobile');
+  btn.addEventListener('click', function(){
+    var open = panel.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+  });
+  panel.addEventListener('click', function(e){
+    if (e.target.closest('a') || e.target.closest('button')) {
+      panel.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-label', '打开菜单');
+    }
+  });
+
+  /* 轻提示：所有未接入真实链路的入口统一给反馈 */
+  var toast = document.getElementById('toast');
+  var timer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('is-on');
+    clearTimeout(timer);
+    timer = setTimeout(function(){ toast.classList.remove('is-on'); }, 2400);
+  }
+
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('[data-demo]');
+    if (!el) { return; }
+    var msg = el.getAttribute('data-demo');
+    if (el.classList.contains('card') === false && el.tagName === 'ARTICLE') { return; }
+    showToast(msg || '演示页面：该入口暂未接入');
+  });
+
+  /* 卡片整体可点：整卡点击也走同一条提示 */
+  Array.prototype.forEach.call(document.querySelectorAll('.card'), function(card){
+    card.addEventListener('click', function(e){
+      if (e.target.closest('[data-demo]')) { return; }
+      var more = card.querySelector('.card-more');
+      showToast(more ? more.getAttribute('data-demo') : '演示页面：该入口暂未接入');
+    });
+  });
+
+  /* ---------- 首屏轮播 ---------- */
+  var slides = document.querySelectorAll('.hero-slides .hero-img');
+  var dots = document.querySelectorAll('.hero-dot');
+  var cur = 0;
+  var slideTimer = null;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function goTo(n){
+    if (!slides.length) { return; }
+    cur = (n + slides.length) % slides.length;
+    for (var i = 0; i < slides.length; i++) {
+      slides[i].classList.toggle('is-active', i === cur);
+      if (dots[i]) { dots[i].setAttribute('aria-current', i === cur ? 'true' : 'false'); }
+    }
+  }
+  function startAuto(){
+    clearInterval(slideTimer);
+    if (reduceMotion) { return; }
+    slideTimer = setInterval(function(){ goTo(cur + 1); }, 6000);
+  }
+  var prevArrow = document.querySelector('.hero-arrow.prev');
+  var nextArrow = document.querySelector('.hero-arrow.next');
+  if (prevArrow) { prevArrow.addEventListener('click', function(){ goTo(cur - 1); startAuto(); }); }
+  if (nextArrow) { nextArrow.addEventListener('click', function(){ goTo(cur + 1); startAuto(); }); }
+  Array.prototype.forEach.call(dots, function(dot, i){
+    dot.addEventListener('click', function(){ goTo(i); startAuto(); });
+  });
+  startAuto();
+
+  /* ---------- 模态框通用开关 ---------- */
+  var authModal = document.getElementById('authModal');
+  var detailModal = document.getElementById('detailModal');
+  var lastFocus = null;
+
+  function openModal(el){
+    if (!el) { return; }
+    lastFocus = document.activeElement;
+    el.hidden = false;
+    document.body.style.overflow = 'hidden';
+    var first = el.querySelector('.modal-close');
+    if (first) { first.focus(); }
+  }
+  function closeModal(el){
+    if (!el) { return; }
+    el.hidden = true;
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
+  }
+  function closeAllModals(){
+    Array.prototype.forEach.call(document.querySelectorAll('.modal'), function(m){
+      if (!m.hidden) { closeModal(m); }
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.modal'), function(m){
+    m.addEventListener('click', function(e){
+      if (e.target === m) { closeModal(m); }
+    });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') { closeAllModals(); }
+  });
+  /* ---------- 登录 / 注册 切换与校验 ---------- */
+  var tabLogin = document.getElementById('tabLogin');
+  var tabReg = document.getElementById('tabReg');
+  var paneLogin = document.getElementById('paneLogin');
+  var paneReg = document.getElementById('paneReg');
+
+  function switchTab(which){
+    var isLogin = which !== 'register' && which !== 'reg';
+    if (!tabLogin || !paneLogin) { return; }
+    tabLogin.setAttribute('aria-selected', isLogin ? 'true' : 'false');
+    tabReg.setAttribute('aria-selected', isLogin ? 'false' : 'true');
+    paneLogin.hidden = !isLogin;
+    paneReg.hidden = isLogin;
+  }
+  if (tabLogin) { tabLogin.addEventListener('click', function(){ switchTab('login'); }); }
+  if (tabReg) { tabReg.addEventListener('click', function(){ switchTab('register'); }); }
+
+  function setErr(inputId, msg){
+    var input = document.getElementById(inputId);
+    var err = document.getElementById(inputId + 'Err');
+    if (input) { input.parentNode.classList.toggle('has-error', !!msg); }
+    if (err) { err.textContent = msg || ''; }
+  }
+
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var ACC_RE = /^[A-Za-z0-9_-]{3,20}$/;
+
+  function checkAccount(inputId){
+    var el = document.getElementById(inputId);
+    var v = el.value.trim();
+    if (!v) { setErr(inputId, '请填写账号或邮箱'); return false; }
+    if (!EMAIL_RE.test(v) && !ACC_RE.test(v)) {
+      setErr(inputId, '账号需 3–20 位字母数字，或填写有效邮箱');
+      return false;
+    }
+    setErr(inputId, '');
+    return true;
+  }
+
+  if (paneLogin) {
+    paneLogin.addEventListener('submit', function(e){
+      e.preventDefault();
+      var okUser = checkAccount('loginUser');
+      var pass = document.getElementById('loginPass').value;
+      var okPass = pass.length >= 6;
+      setErr('loginPass', okPass ? '' : '密码至少 6 位');
+      if (!okUser || !okPass) { return; }
+      closeModal(authModal);
+      showToast('演示：校验通过。本页未接入后端，不会真正登录。');
+    });
+  }
+
+  if (paneReg) {
+    paneReg.addEventListener('submit', function(e){
+      e.preventDefault();
+      var okUser = checkAccount('regUser');
+      var p1 = document.getElementById('regPass').value;
+      var p2 = document.getElementById('regPass2').value;
+      var okP1 = p1.length >= 6 && p1.length <= 16 && p1.indexOf(' ') === -1;
+      setErr('regPass', okP1 ? '' : '密码需 6–16 位且不含空格');
+      var okP2 = p1 !== '' && p1 === p2;
+      setErr('regPass2', okP2 ? '' : '两次输入的密码不一致');
+      if (!okUser || !okP1 || !okP2) { return; }
+      closeModal(authModal);
+      showToast('演示：注册表单校验通过，未写入任何存储。');
+    });
+  }
+
+  /* ---------- 资讯列表 → 详情 ---------- */
+  var DETAILS = [
+    {
+      tag: '示例',
+      title: '版本更新说明与已知问题',
+      date: '2026-11-28',
+      body: [
+        '这是一段占位正文，用来演示「列表 → 详情」的交互：点击列表中的任意一条，会把标题、日期与正文传进同一个详情面板。',
+        '真实项目里，这一步通常由后端返回 JSON，再渲染到详情容器；本站为纯静态页，数据直接写在脚本里的 DETAILS 数组中。',
+        '文中不包含任何真实版本号、活动规则或官方承诺，仅用于展示排版与交互。'
+      ]
+    },
+    {
+      tag: '公告',
+      title: '创作者内容征集活动',
+      date: '2026-11-15',
+      body: [
+        '占位段落一：介绍活动面向的对象、参与方式与时间范围。',
+        '占位段落二：说明作品要求与提交入口。',
+        '以上内容均为示例，不代表任何真实活动。'
+      ]
+    },
+    {
+      tag: '示例',
+      title: '账号安全与游戏时长提示',
+      date: '2026-10-30',
+      body: [
+        '占位段落一：提示修改弱密码、开启二次验证等常规安全事项。',
+        '占位段落二：说明未成年人账号的时长与消费管理方式。',
+        '具体规则请以官方页面公布为准。'
+      ]
+    }
+  ];
+
+  function openDetail(index){
+    var d = DETAILS[index];
+    if (!d) { return; }
+    document.getElementById('detailTag').textContent = d.tag;
+    document.getElementById('detailTitle').textContent = d.title;
+    document.getElementById('detailMeta').textContent = d.date + ' · 占位示例';
+    var body = document.getElementById('detailBody');
+    body.textContent = '';
+    d.body.forEach(function(text){
+      var p = document.createElement('p');
+      p.textContent = text;
+      body.appendChild(p);
+    });
+    openModal(detailModal);
+  }
+
+  /* ---------- 统一入口分发 ---------- */
+  document.addEventListener('click', function(e){
+    var closeBtn = e.target.closest('[data-close]');
+    if (closeBtn) { closeModal(closeBtn.closest('.modal')); return; }
+
+    var authBtn = e.target.closest('[data-auth]');
+    if (authBtn) {
+      switchTab(authBtn.getAttribute('data-auth'));
+      openModal(authModal);
+      return;
+    }
+
+    var detailBtn = e.target.closest('[data-detail]');
+    if (detailBtn) {
+      openDetail(Number(detailBtn.getAttribute('data-detail')));
+    }
+  });
+})();
+</script>
+</body>
+</html>
